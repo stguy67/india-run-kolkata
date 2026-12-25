@@ -1,73 +1,76 @@
-# INDIA RUN - Kolkata street environment (prototype 1)
+# INDIA RUN — character integration
 
-A real-time, procedurally built 3D Indian city street for an endless-runner game.
-This build contains only the environment and the camera: no player, obstacles or menus.
+Integration branch of the INDIA RUN project. It adds the Arjun and Kabir character
+system, a character selection screen, an endless-runner mode and Android touch
+controls. The original free-camera city ("explore" mode) is kept.
 
-## Run it
+The rollback copy is the untouched project at `india-run/`.
 
-```bash
-npm install
-npm run dev        # open the printed URL on desktop, or on Android via the --host address
-npm run build      # production bundle in dist/
-npm run preview
-```
+## Run
 
-Requires Node 18+ and a WebGL 2 browser (Chrome on Android is fine).
+    npm install
+    npm run dev       # local dev server
+    npm run build     # production build -> dist/
+    npm run preview
+    npm test          # headless controller test (needs `three` installed)
 
-## Controls
+## Modes
 
-| Input | Action |
-| --- | --- |
-| Drag / one-finger touch | Look around |
-| Pinch / scroll wheel | Move forward and back |
-| ▲ / ▼ buttons | Walk forward and back |
-| Cruise button or `C` | Auto-walk down the street |
-| `W A S D` or arrows | Walk and strafe (desktop) |
-| `Q` / `E` | Lower and raise the camera |
-| `Shift` | Run |
-| Reset | Return to the start |
+- **Select**: both characters are shown with a slow spin. Drag to turn, tap a card to
+  pick, then press **Run**. Each character is loaded once and cached.
+- **Run**: the runner is always moving toward −Z. Swipe left/right to change lane, up to
+  jump, down to slide. On desktop, use the arrows or A/D, W or Space to jump, and S to
+  slide. On-screen buttons are shown too. Three lives. Hitting an obstacle stumbles the
+  runner and slows it down. Game over lets you play again or return to the menu.
+- **Explore**: the original free camera over the city.
 
-## Project layout
+## Coordinate system
 
-```
-src/
-  main.js                 renderer, lights, sun, render loop
-  core/
-    constants.js          world dimensions (lane width, block length, footpaths...)
-    rng.js                seeded random so every block is reproducible
-  assets/
-    cache.js              memo store for shared geometry, materials and prototypes
-    geometry.js           world-space box UVs, part merging (assemble), disposal
-    textures.js           procedural canvas textures: asphalt, facades, footpath, signs, awnings
-    materials.js          shared PBR materials (all cached; nothing allocates per block)
-  world/
-    streamer.js           keeps blocks around the camera, streams the rest out
-    segment.js            builds one 48 m block from its index
-    road.js               three-lane asphalt, lane markings, zebra, manholes, puddles
-    sidewalks.js          footpaths and kerbs
-    buildings.js          Bengali, colonial, modern and tower facades; roof tanks; columns
-    shops.js              awnings, shutters, Bengali/English signboards, crates
-    trees.js              neem and gulmohar street trees (instanced via prototypes)
-    streetlights.js       concrete street lamps with emissive heads
-    roadside.js           chai stall, fruit carts, tarp vendors
-    wires.js              utility poles, sagging cables, festoon lights
-    vehicles.js           Ambassador-style taxis, autos, buses, scooters, motorcycles and traffic
-    dust.js               floating dust motes that wrap around the camera
-  controls/
-    explorer.js           touch / mouse / keyboard free camera
-```
+Forward is −Z, up is +Y. Lanes sit at X = −3.4, 0, +3.4 (`LANE_W` in
+`src/core/constants.js`). The characters face +Z in their models, so the runner sets
+`rotation.y = Math.PI`. The lane offset is applied to the inner `body` group, so
+local +X maps to world −X. Collision uses the character hitbox transformed to world
+space.
 
-## Performance notes (Android)
+## Rendering and performance
 
-- Pixel ratio is capped at 1.75 and shadows use one 2048 map that follows the camera.
-- Each block builds about 150 draw calls. Vehicles, trees and stalls are prototypes
-  that are cloned, so they share geometry and materials.
-- Textures are painted once. Facades use one texture per style, tinted per building.
-- Streamed-out blocks dispose their own geometry. Cached prototypes are never disposed.
+- Characters are lit by an image-based environment (RoomEnvironment through PMREM)
+  applied per character material only, with `envMapIntensity` 0.6. The city lighting is
+  unchanged.
+- Each character GLTF is loaded once and reused. The selection preview and the run share
+  one instance.
+- Obstacle geometry is memoised and shared. Streamed city geometry is disposed when
+  its block streams out.
+- Pixel ratio is capped at 1.75. The shadow map is 2048 on the sun only.
 
-## Known limits and next steps
+## Files
 
-- Traffic loops inside each block. A global traffic system will fix the wrap.
-- Pedestrians and sacred cows are not modelled yet.
-- Facades are repeating tiles. Adding normal maps or per-building bump detail would add realism.
-- For the runner phase, split blocks into a shared lane grid so obstacles and coins can use the same lane centres (`LANE_X`).
+Modified:
+- `index.html` (selection, run HUD, touch controls, game-over overlays)
+- `src/main.js` (mode switching, wiring, resize and orientation handling)
+- `package.json` (adds the `test` script; dependencies unchanged)
+- `README.md`
+
+New:
+- `src/character/` — `IndiaRunCharacter.js`, `AnimationController.js`,
+  `CharacterAssets.js`, `characters.js`, `index.js` (from the character package, unmodified)
+- `src/game/config.js` — run tuning constants
+- `src/game/environment.js` — environment map and character lighting
+- `src/game/obstacles.js` — crate, barrier and bar obstacles in lanes
+- `src/game/runGame.js` — run loop, speed, collision, camera follow, lives
+- `src/game/runInput.js` — swipe, keyboard and button input (gated to runs)
+- `src/game/characterSelect.js` — selection scene and card thumbnails
+- `public/characters/assets/` — `arjun.glb`, `kabir.glb`, `animations.glb`
+- `public/characters/preview/` and `public/characters/indiarun-preview.html` — showcase page
+- `docs/CHARACTERS-INTEGRATION.md`, `docs/CHARACTERS-README.md` — character package docs
+- `tools/` — character asset generators (Python)
+- `test/controller.test.mjs` — headless controller test
+
+Unchanged: `src/world/*`, `src/assets/*`, `src/core/*`, `src/controls/explorer.js`,
+`vercel.json`, `.gitignore`.
+
+## Status
+
+Verified: the showcase page was tested in headless Chromium at phone size. The Vite build, the
+Node controller test and the game runtime were not run in this environment, because
+the package registry was unreachable.

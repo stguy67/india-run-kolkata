@@ -3,11 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "INDIA RUN - procedural 3D Kolkata street environment (Three.js + Vite)",
+  "description": "INDIA RUN - endless-runner with Arjun/Kabir characters, procedural Kolkata street (Three.js + Vite)",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "test": "node test/controller.test.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"
