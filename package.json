@@ -1,0 +1,21 @@
+{
+  "name": "india-run-environment",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "INDIA RUN - procedural 3D Kolkata street environment (Three.js + Vite)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
